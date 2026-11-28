@@ -27,8 +27,17 @@ enum Language: String, CaseIterable {
 /// Picks the string for the current menu language.
 private func L(_ zh: String, _ en: String) -> String { Language.current == .zh ? zh : en }
 
+extension NSScreen {
+    var displayID: CGDirectDisplayID {
+        deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0
+    }
+}
+
 final class DesktopWindow: NSWindow {
+    let displayID: CGDirectDisplayID
+
     init(screen: NSScreen, player: AVPlayer) {
+        displayID = screen.displayID
         super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)))
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
@@ -87,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         player.isMuted = true
         player.preventsDisplaySleepDuringVideoPlayback = false
         buildMenu()
-        rebuildWindows()
+        syncWindows()
         observeSystem()
         refreshPowerSource()
 
@@ -157,11 +166,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func rebuildWindows() {
-        windows.forEach { $0.close() }
-        windows = NSScreen.screens.map { DesktopWindow(screen: $0, player: player) }
-        windows.forEach { $0.orderFrontRegardless() }
-        update()
+    /// Keeps one window per screen, reusing existing ones. Screen-parameter notifications are not
+    /// just display changes: on HDR displays every step of an EDR headroom ramp posts one (dozens
+    /// per second), and recreating the windows each time blanks the wallpaper to black.
+    private func syncWindows() {
+        var stale = Dictionary(windows.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
+        var changed = false
+        windows = NSScreen.screens.map { screen in
+            if let window = stale.removeValue(forKey: screen.displayID) {
+                if window.frame != screen.frame {
+                    window.setFrame(screen.frame, display: true)
+                    changed = true
+                }
+                return window
+            }
+            changed = true
+            let window = DesktopWindow(screen: screen, player: player)
+            window.orderFrontRegardless()
+            return window
+        }
+        for window in stale.values {
+            window.close()
+            changed = true
+        }
+        if changed { update() }
     }
 
     // MARK: System events
@@ -172,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.update()
         }
         center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.rebuildWindows()
+            self?.syncWindows()
         }
         center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.update()
