@@ -1,6 +1,6 @@
 # LiteWallpaper
 
-**English** | [繁體中文](README.zh-TW.md) · [Website](https://gary0302.github.io/LiteWallpaper/)
+**English** | [繁體中文](README.zh-TW.md) · [Website](https://litewallpaper.garyyang.in/)
 
 A tiny native macOS live-wallpaper player (~200 lines of Swift, no dependencies).
 

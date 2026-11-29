@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gary0302.github.io/LiteWallpaper/sitemap.xml
+Sitemap: https://litewallpaper.garyyang.in/sitemap.xml
