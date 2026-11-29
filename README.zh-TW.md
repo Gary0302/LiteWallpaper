@@ -1,6 +1,6 @@
 # LiteWallpaper
 
-[English](README.md) | **繁體中文** · [官方網站](https://gary0302.github.io/LiteWallpaper/)
+[English](README.md) | **繁體中文** · [官方網站](https://litewallpaper.garyyang.in/)
 
 輕巧的 macOS 原生動態桌布播放器（約 200 行 Swift，無任何依賴）。
 
